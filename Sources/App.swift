@@ -127,7 +127,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static func menuIcon() -> NSImage {
         let img = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { r in
             let path = NSBezierPath(roundedRect: r.insetBy(dx: 0.5, dy: 0.5), xRadius: 4.5, yRadius: 4.5)
-            NSGradient(starting: NSColor(srgbRed: 1.0, green: 0.62, blue: 0.24, alpha: 1), ending: NSColor(srgbRed: 0.85, green: 0.38, blue: 0.17, alpha: 1))?.draw(in: path, angle: -90)
+            NSColor(srgbRed: 0.93, green: 0.50, blue: 0.20, alpha: 1).setFill()
+            path.fill()
             let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 14, weight: .heavy), .foregroundColor: NSColor.white]
             let s = NSAttributedString(string: "m", attributes: attrs)
             let sz = s.size()

@@ -8,11 +8,11 @@ extension Color {
 }
 
 struct Palette {
-    var bg, win, card, ctl, text, text2, acc, onAcc, brand, ok, warn, danger, border: Color
-    static let light = Palette(bg: Color(hex: 0xF4F1EC), win: Color(hex: 0xF4F1EC), card: .white, ctl: Color(hex: 0xEBE6DE), text: Color(hex: 0x26231E), text2: Color(hex: 0x7B756A),
-                               acc: Color(hex: 0x26231E), onAcc: Color(hex: 0xF4F1EC), brand: Color(hex: 0xD9622B), ok: Color(hex: 0x3F8F5A),
-                               warn: Color(hex: 0xB7791F), danger: Color(hex: 0xB93A2E), border: Color(hex: 0xE3DDD2))
-    static let dark = Palette(bg: Color(hex: 0x131316), win: Color(hex: 0x1C1C1F), card: Color(hex: 0x232327), ctl: Color(hex: 0x2C2C31), text: Color(hex: 0xF5F5F7), text2: Color(hex: 0x98989F),
+    var bg, chrome, win, card, ctl, text, text2, acc, onAcc, brand, ok, warn, danger, border: Color
+    static let light = Palette(bg: Color(hex: 0xECE3D0), chrome: Color(hex: 0xF7F1E3), win: Color(hex: 0xECE3D0), card: Color(hex: 0xF7F1E3), ctl: Color(hex: 0xE1D6BD), text: Color(hex: 0x2B2619), text2: Color(hex: 0x5C533D),
+                               acc: Color(hex: 0x0369A1), onAcc: .white, brand: Color(hex: 0xD9622B), ok: Color(hex: 0x276038),
+                               warn: Color(hex: 0x764B06), danger: Color(hex: 0x9E2C1B), border: Color(hex: 0xD6C9AB))
+    static let dark = Palette(bg: Color(hex: 0x131316), chrome: Color(hex: 0x131316), win: Color(hex: 0x1C1C1F), card: Color(hex: 0x232327), ctl: Color(hex: 0x2C2C31), text: Color(hex: 0xF5F5F7), text2: Color(hex: 0x98989F),
                               acc: Color(hex: 0x0A84FF), onAcc: .white, brand: Color(hex: 0xF08A52), ok: Color(hex: 0x30D158),
                               warn: Color(hex: 0xFF9F0A), danger: Color(hex: 0xFF453A), border: Color(hex: 0x303035))
 }

@@ -77,6 +77,7 @@ struct ContentView: View {
             }
         }
         .padding(.trailing, 18).padding(.leading, 104).frame(height: 52).padding(.bottom, 0)   // centré sur l'axe des boutons de fenêtre
+        .background(alignment: .top) { p.chrome.frame(height: 46) }   // bandeau clair, détaché des panneaux flottants
     }
 
     private var statusText: String {
