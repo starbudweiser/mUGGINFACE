@@ -33,8 +33,13 @@ struct SettingsView: View {
             }
             Toggle(L.t("set.login"), isOn: Binding(get: { login }, set: { login = $0; AppModel.shared.setLaunchAtLogin($0) })).toggleStyle(MatSwitch()).padding(.vertical, 3)
             Field(L.t("set.modelsdir")) {
-                HStack { Text(prefs.modelsDir).fontWeight(.semibold).lineLimit(1); Button(L.t("btn.choose")) { chooseDir() }.buttonStyle(.mat) }
+                HStack {
+                    Text(prefs.modelsDir).fontWeight(.semibold).lineLimit(1).truncationMode(.middle)
+                    Button(L.t("btn.choose")) { chooseDir() }.buttonStyle(.mat)
+                    if !prefs.chosenModelsDir.isEmpty { Button(L.t("set.modelsdir.auto")) { prefs.chosenModelsDir = "" }.buttonStyle(.mat).fixedSize() }
+                }
             }
+            Text(L.t(modelsDirKind) + " " + L.t("set.modelsdir.help")).font(.system(size: 11)).foregroundColor(p.text2).fixedSize(horizontal: false, vertical: true)
         }.card()
     }
 
@@ -96,9 +101,14 @@ struct SettingsView: View {
         }
     }
 
+    private var modelsDirKind: String {
+        if !prefs.chosenModelsDir.isEmpty, prefs.modelsDir == prefs.chosenModelsDir { return "set.modelsdir.chosen" }
+        return prefs.modelsDir == prefs.ownModelsDir ? "set.modelsdir.own" : "set.modelsdir.shared"
+    }
+
     private func chooseDir() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true; panel.canChooseFiles = false; panel.canCreateDirectories = true
-        if panel.runModal() == .OK, let u = panel.url { prefs.modelsDir = u.path.replacingOccurrences(of: NSHomeDirectory(), with: "~") }
+        if panel.runModal() == .OK, let u = panel.url { prefs.chosenModelsDir = u.path.replacingOccurrences(of: NSHomeDirectory(), with: "~") }
     }
 }

@@ -42,7 +42,7 @@ enum InstalledScanner {
     }
 
     /// Détecte les modèles : cache Hugging Face, dossier de l'appli, Ollama, LM Studio et dossiers ajoutés.
-    static func scan(appDir: String, appDownloads: [String: String], extraDirs: [String]) -> [InstalledModel] {
+    static func scan(appDir: String, ownDir: String, appDownloads: [String: String], extraDirs: [String]) -> [InstalledModel] {
         var out: [InstalledModel] = []
         let home = NSHomeDirectory()
         let env = ProcessInfo.processInfo.environment
@@ -61,7 +61,7 @@ enum InstalledScanner {
         }
 
         // Dossier de l'appli : un sous-dossier par modèle téléchargé
-        for u in subdirs(appDir) {
+        for u in subdirs(appDir) + (ownDir == appDir ? [] : subdirs(ownDir)) {
             let size = linkedSize(u)
             guard size > 0.005 else { continue }
             let id = appDownloads[u.path] ?? u.lastPathComponent
@@ -223,8 +223,8 @@ final class AuditStore: ObservableObject {
         defer { running = false }
         let prefs = Prefs.shared
         let dl = Dictionary(DownloadManager.shared.items.filter { $0.state == .done }.map { ($0.destDir, $0.modelID) }, uniquingKeysWith: { a, _ in a })
-        let appDir = prefs.modelsPath, extra = prefs.auditDirs
-        let installed = await Task.detached { InstalledScanner.scan(appDir: appDir, appDownloads: dl, extraDirs: extra) }.value
+        let appDir = prefs.modelsPath, ownDir = prefs.ownModelsPath, extra = prefs.auditDirs
+        let installed = await Task.detached { InstalledScanner.scan(appDir: appDir, ownDir: ownDir, appDownloads: dl, extraDirs: extra) }.value
         let token = app.token
         var out: [AuditEntry] = []
         for inst in installed {

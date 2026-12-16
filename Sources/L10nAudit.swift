@@ -33,7 +33,7 @@ extension L {
         "audit.plan.reveal": "Afficher le dossier",
         "audit.plan.rollback": "Annuler cette mise à jour",
         "audit.plan.rollback.title": "Annuler la mise à jour ?",
-        "audit.plan.rollback.msg": "Les fichiers d'instructions sont restaurés depuis la sauvegarde (la version actuelle est gardée à côté) et les modèles téléchargés par ce plan vont à la corbeille. Les anciens modèles n'ont pas été touchés.",
+        "audit.plan.rollback.msg": "Les fichiers d'instructions sont restaurés depuis la sauvegarde (la version actuelle est gardée à côté) et les modèles téléchargés par ce plan dans le dossier de l'appli vont à la corbeille. Ceux d'un dossier partagé sont conservés, et les anciens modèles n'ont pas été touchés.",
         "audit.plan.rollback.done": "Retour arrière terminé : %@",
         "audit.plan.rollback.skipped": "Ignoré (hors périmètre ou introuvable) : %@",
 
@@ -87,7 +87,7 @@ extension L {
         "audit.plan.reveal": "Show folder",
         "audit.plan.rollback": "Undo this update",
         "audit.plan.rollback.title": "Undo the update?",
-        "audit.plan.rollback.msg": "Instruction files are restored from the backup (the current version is kept alongside) and the models downloaded by this plan go to the Trash. Old models were not touched.",
+        "audit.plan.rollback.msg": "Instruction files are restored from the backup (the current version is kept alongside) and the models this plan downloaded into the app's own folder go to the Trash. Those in a shared folder are kept, and old models were not touched.",
         "audit.plan.rollback.done": "Rollback finished: %@",
         "audit.plan.rollback.skipped": "Skipped (out of scope or not found): %@",
 
@@ -141,7 +141,7 @@ extension L {
         "audit.plan.reveal": "Mostrar carpeta",
         "audit.plan.rollback": "Deshacer esta actualización",
         "audit.plan.rollback.title": "¿Deshacer la actualización?",
-        "audit.plan.rollback.msg": "Los archivos de instrucciones se restauran desde la copia (la versión actual se guarda al lado) y los modelos descargados por este plan van a la papelera. Los modelos antiguos no se tocaron.",
+        "audit.plan.rollback.msg": "Los archivos de instrucciones se restauran desde la copia (la versión actual se guarda al lado) y los modelos que este plan descargó en la carpeta de la app van a la papelera. Los de una carpeta compartida se conservan y los modelos antiguos no se tocaron.",
         "audit.plan.rollback.done": "Reversión terminada: %@",
         "audit.plan.rollback.skipped": "Omitido (fuera de alcance o no encontrado): %@",
 
@@ -195,7 +195,7 @@ extension L {
         "audit.plan.reveal": "Mostra cartella",
         "audit.plan.rollback": "Annulla questo aggiornamento",
         "audit.plan.rollback.title": "Annullare l'aggiornamento?",
-        "audit.plan.rollback.msg": "I file di istruzioni vengono ripristinati dal backup (la versione attuale resta accanto) e i modelli scaricati da questo piano vanno nel Cestino. I vecchi modelli non sono stati toccati.",
+        "audit.plan.rollback.msg": "I file di istruzioni vengono ripristinati dal backup (la versione attuale resta accanto) e i modelli scaricati da questo piano nella cartella dell'app vanno nel Cestino. Quelli in una cartella condivisa vengono conservati e i vecchi modelli non sono stati toccati.",
         "audit.plan.rollback.done": "Ripristino completato: %@",
         "audit.plan.rollback.skipped": "Ignorato (fuori ambito o non trovato): %@",
 

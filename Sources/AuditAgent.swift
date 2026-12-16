@@ -53,7 +53,13 @@ final class AuditAgentStore: ObservableObject {
     }
     var canExecute: Bool { agent.kind != .claudeAPI }
     func planDir(_ id: String) -> URL { root.appendingPathComponent(id) }
-    var evolutionFile: String { (prefs.modelsPath as NSString).appendingPathComponent("WORKFLOW-EVOLUTION.md") }
+    /// Journal d'évolution : celui du dossier des modèles, sinon celui déjà commencé dans le dossier de l'appli.
+    var evolutionFile: String {
+        let name = "WORKFLOW-EVOLUTION.md"
+        let current = (prefs.modelsPath as NSString).appendingPathComponent(name)
+        let own = (prefs.ownModelsPath as NSString).appendingPathComponent(name)
+        return !FileManager.default.fileExists(atPath: current) && FileManager.default.fileExists(atPath: own) ? own : current
+    }
 
     // MARK: Contexte envoyé à l'agent (aucune donnée personnelle : modèles, tailles, matériel)
 
@@ -173,7 +179,7 @@ final class AuditAgentStore: ObservableObject {
         Execute the model update plan below on the user's Mac. Answer in \(L.languageName).
         STRICT RULES (the user can roll everything back; keep it that way):
         1. Do only what the plan says. Modify only these files: \(instr.isEmpty ? "(none)" : instr.joined(separator: ", ")) and \(evolutionFile). The app already saved backups in \(planDir(id).path)/backup: never touch that folder.
-        2. Never delete, move or overwrite an existing model. Install each new model in its own folder inside \(prefs.modelsPath) (e.g. with `hf download <id> --local-dir <models folder>/<name>`).
+        2. Never delete, move or overwrite an existing model. Before downloading, look for it already on the Mac (\(([prefs.modelsPath, prefs.ownModelsPath] + Locate.centralDirs() + Locate.toolCaches()).filter(Locate.isDir).joined(separator: ", "))), compare by size then SHA-256, and reuse it instead of downloading a second copy (do not list reused files in the journal). Otherwise install each new model in its own folder inside \(prefs.modelsPath) (e.g. with `hf download <id> --local-dir <models folder>/<name>`).
         3. Before downloading, check free disk space. Test each new model with a short run before changing any reference; if a test fails, change nothing for that model and say so.
         4. The journal \(journal.path) is JSON {"downloads":[absolute paths of every folder or file you created],"notes":[short strings]}. Update it right after each download, before anything else.
         5. When done, append a dated entry to \(evolutionFile) (create it if missing): what changed, old → new, results of the tests, and how to revert.
@@ -206,15 +212,6 @@ final class AuditAgentStore: ObservableObject {
 
     // MARK: Retour arrière
 
-    private func allowedRoots() -> [String] {
-        let home = NSHomeDirectory()
-        return ([prefs.modelsPath, home + "/.cache/huggingface/hub"] + prefs.auditDirs.map { ($0 as NSString).expandingTildeInPath }).map { URL(fileURLWithPath: $0).standardized.path }
-    }
-    private func isUnder(_ path: String, _ roots: [String]) -> Bool {
-        let p = URL(fileURLWithPath: path).standardized.path
-        return roots.contains { p == $0 || p.hasPrefix($0 + "/") }
-    }
-
     /// Restaure les fichiers sauvegardés (la version actuelle est gardée à côté) et met à la corbeille ce que le plan a téléchargé.
     func rollback(_ id: String) {
         guard let i = plans.firstIndex(where: { $0.id == id }) else { return }
@@ -237,9 +234,9 @@ final class AuditAgentStore: ObservableObject {
                 catch { skipped.append(orig) }
             } else { done.append((orig as NSString).lastPathComponent + " ↩︎") }   // fichier créé par le plan : retiré
         }
-        let roots = allowedRoots()
         for path in Set(plan.downloads + readJournal(id).downloads) {
-            guard isUnder(path, roots), fm.fileExists(atPath: path) else { skipped.append(path); continue }
+            // Jamais de retrait hors du dossier propre à l'appli (dossier partagé, caches d'outils…).
+            guard Locate.isInside(path, prefs.ownModelsPath), fm.fileExists(atPath: path) else { skipped.append(path); continue }
             do { try fm.trashItem(at: URL(fileURLWithPath: path), resultingItemURL: nil); done.append((path as NSString).lastPathComponent) }
             catch { skipped.append(path) }
         }

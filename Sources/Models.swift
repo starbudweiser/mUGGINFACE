@@ -63,7 +63,7 @@ struct Model: Codable, Identifiable, Hashable {
     func hasDomain(_ d: Domain) -> Bool { domains.contains(d.rawValue) }
 }
 
-struct RepoFile: Codable, Hashable { var path: String; var size: Int64; var sha256: String? }
+struct RepoFile: Codable, Hashable { var path: String; var size: Int64; var sha256: String?; var gitSha1: String? = nil }
 
 struct Variant: Identifiable, Hashable {
     var id: String { label }

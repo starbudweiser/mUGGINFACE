@@ -62,7 +62,9 @@ Pour que l'audit ne reste pas des chiffres, un agent IA (celui choisi dans Régl
 
 ## 8. Téléchargements
 
-- Téléchargement intégré depuis le Hub : file d'attente (un à la fois), pause, reprise après coupure (Range, fichier `.part`), progression, débit, temps restant, « Afficher » dans le Finder.
+- Téléchargement intégré depuis le Hub : file d'attente (un à la fois), pause, reprise après coupure (Range, fichier `.mugg-part`), progression, débit, temps restant, « Afficher » dans le Finder.
+- **Modèles déjà présents** : avant de télécharger, l'application cherche chaque fichier dans le dossier choisi, un dossier central (`~/Modèles IA`, « AI Models »…), son propre dossier, les dossiers ajoutés dans l'audit, le cache Hugging Face, ComfyUI et LM Studio. Elle compare la taille puis l'empreinte, pas le nom. Si le modèle est complet quelque part, rien n'est téléchargé ; sinon les gros fichiers trouvés sont liés et seul le reste est téléchargé.
+- **Dossier de rangement** (Réglages) : le dossier choisi, à défaut le dossier partagé détecté, à défaut celui de l'application. Aucun fichier existant n'est écrasé, et le retour arrière d'une mise à jour ne met à la corbeille que ce qui se trouve dans le dossier de l'application.
 - **Avant** : espace disque suffisant, compatibilité avec le Mac, jeton Hugging Face pour les modèles à accès restreint (jamais transmis à un autre domaine lors des redirections). **Après** : vérification SHA-256 de chaque fichier, puis proposition de tester via l'agent.
 - Destination : `<dossier des modèles>/<nom du modèle>` (par défaut `~/Modèles`, réglable).
 

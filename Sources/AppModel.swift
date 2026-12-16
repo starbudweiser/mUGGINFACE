@@ -21,7 +21,10 @@ final class Prefs: ObservableObject {
     @Published var appearance: Appearance { didSet { d.set(appearance.rawValue, forKey: "appearance") } }
     @Published var showIn: ShowIn { didSet { d.set(showIn.rawValue, forKey: "showIn"); (NSApp.delegate as? AppDelegate)?.applyShowIn() } }
     @Published var reservedGB: Double { didSet { d.set(reservedGB, forKey: "reservedGB") } }
-    @Published var modelsDir: String { didSet { d.set(modelsDir, forKey: "modelsDir") } }
+    /// Dossier des modèles choisi dans les réglages ; vide = automatique.
+    @Published var chosenModelsDir: String { didSet { d.set(chosenModelsDir, forKey: "chosenModelsDir") } }
+    /// Dossier propre à l'appli (le seul où elle peut retirer des modèles).
+    let ownModelsDir: String
     @Published var scanHour: Int { didSet { d.set(scanHour, forKey: "scanHour") } }
     @Published var notify: Bool { didSet { d.set(notify, forKey: "notify") } }
     @Published var onlyMyDomains: Bool { didSet { d.set(onlyMyDomains, forKey: "onlyMyDomains") } }
@@ -48,7 +51,14 @@ final class Prefs: ObservableObject {
         appearance = Appearance(rawValue: d.string(forKey: "appearance") ?? "") ?? .auto
         showIn = ShowIn(rawValue: d.string(forKey: "showIn") ?? "") ?? .both
         reservedGB = n("reservedGB", 16)
-        modelsDir = d.string(forKey: "modelsDir") ?? Prefs.defaultModelsDir()
+        // Anciennes versions : « modelsDir » mêlait valeur par défaut et choix ; une valeur non standard était un choix.
+        let old = d.string(forKey: "modelsDir")
+        let standard = ["~/Modèles", "~/Models", "~/Modelos", "~/Modelli"]
+        ownModelsDir = d.string(forKey: "ownModelsDir") ?? old.flatMap { standard.contains($0) ? $0 : nil } ?? Prefs.defaultModelsDir()
+        let chosen = d.string(forKey: "chosenModelsDir") ?? old.flatMap { standard.contains($0) ? nil : $0 } ?? ""
+        chosenModelsDir = chosen
+        d.set(chosen, forKey: "chosenModelsDir")
+        d.set(ownModelsDir, forKey: "ownModelsDir")
         scanHour = Int(n("scanHour", 9))
         notify = b("notify", true)
         onlyMyDomains = b("onlyMyDomains", true)
@@ -90,10 +100,12 @@ final class Prefs: ObservableObject {
         if !fm.fileExists(atPath: (legacy as NSString).expandingTildeInPath) {
             choice = "~/" + (["fr": "Modèles", "en": "Models", "es": "Modelos", "it": "Modelli"][L.lang] ?? "Models")
         }
-        UserDefaults.standard.set(choice, forKey: "modelsDir")
         return choice
     }
+    /// Dossier utilisé : le choix, sinon un dossier partagé existant (« ~/Modèles IA »…), sinon celui de l'appli.
+    var modelsDir: String { Locate.downloadDir(chosen: chosenModelsDir, own: ownModelsDir) }
     var modelsPath: String { (modelsDir as NSString).expandingTildeInPath }
+    var ownModelsPath: String { (ownModelsDir as NSString).expandingTildeInPath }
 }
 
 struct Row: Identifiable {

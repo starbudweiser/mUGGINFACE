@@ -135,6 +135,7 @@ enum Hub {
 
     private struct TreeEntry: Decodable {
         var type: String; var path: String; var size: Int64?
+        var oid: String?          // SHA-1 « objet git » du fichier (hors LFS)
         var lfs: LFS?
         struct LFS: Decodable { var oid: String?; var size: Int64? }
     }
@@ -144,7 +145,7 @@ enum Hub {
         let url = URL(string: "\(base)/api/models/\(id)/tree/main?recursive=true")!
         let data = try await get(url, token: token)
         for e in try JSONDecoder().decode([TreeEntry].self, from: data) where e.type == "file" {
-            all.append(RepoFile(path: e.path, size: e.lfs?.size ?? e.size ?? 0, sha256: e.lfs?.oid))
+            all.append(RepoFile(path: e.path, size: e.lfs?.size ?? e.size ?? 0, sha256: e.lfs?.oid, gitSha1: e.lfs == nil ? e.oid : nil))
         }
         return all
     }

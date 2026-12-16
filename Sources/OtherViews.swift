@@ -84,7 +84,7 @@ struct DownloadsView: View {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     SectionTitle(text: L.t("dl.before"))
-                    Text("✓ " + L.t("dl.before.disk")); Text("✓ " + L.t("dl.before.fit")); Text("✓ " + L.t("dl.before.token"))
+                    Text("✓ " + L.t("dl.before.reuse")); Text("✓ " + L.t("dl.before.disk")); Text("✓ " + L.t("dl.before.fit")); Text("✓ " + L.t("dl.before.token"))
                 }.font(.system(size: 12)).card().frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 4) {
                     SectionTitle(text: L.t("dl.after"))
@@ -135,7 +135,7 @@ struct DownloadsView: View {
     private func subtitle(_ it: DownloadItem) -> String {
         let done = gbText(Double(it.doneBytes) / 1_073_741_824), total = gbText(Double(it.totalBytes) / 1_073_741_824)
         switch it.state {
-        case .done: return L.t("dl.sub.done", total, it.destDir)
+        case .done: return L.t((it.reusedBytes ?? 0) >= it.totalBytes && it.totalBytes > 0 ? "dl.sub.reused" : "dl.sub.done", total, it.destDir)
         case .failed: return it.error ?? ""
         case .running:
             let sp = dl.speed

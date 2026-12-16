@@ -12,6 +12,10 @@ struct DownloadItem: Codable, Identifiable {
     var state: State = .queued
     var doneBytes: Int64 = 0
     var error: String?
+    var resolved: Bool?          // recherche des fichiers déjà présents faite, dossier de rangement arrêté
+    var reusedBytes: Int64?
+    var partSuffix: String?      // nil : « .part » des téléchargements enregistrés par les versions précédentes
+    var part: String { partSuffix ?? ".part" }
     var totalBytes: Int64 { files.reduce(0) { $0 + $1.size } }
     var progress: Double { totalBytes > 0 ? min(1, Double(doneBytes) / Double(totalBytes)) : 0 }
 }
@@ -91,6 +95,7 @@ final class DownloadManager: ObservableObject {
     private var currentID: UUID?
     private var pumping = false
     private var lastTick = Date(), tickBytes: Int64 = 0
+    private let hashes = HashCache(file: AppModel.dataDir.appendingPathComponent("hashes.json"))
 
     private var file: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -112,10 +117,8 @@ final class DownloadManager: ObservableObject {
 
     func enqueue(model: Model, variant: Variant) -> String? {
         let dest = (Prefs.shared.modelsPath as NSString).appendingPathComponent(model.shortName)
-        let need = Double(variant.totalBytes) / 1_073_741_824
-        if Hardware.diskFree(path: Prefs.shared.modelsPath) < need * 1.05 + 0.5 { return L.t("dl.err.disk", need) }
         if items.contains(where: { $0.modelID == model.id && $0.label == variant.label && $0.state != .done && $0.state != .failed }) { return nil }
-        items.insert(DownloadItem(modelID: model.id, label: variant.label, files: variant.files, destDir: dest), at: 0)
+        items.insert(DownloadItem(modelID: model.id, label: variant.label, files: variant.files, destDir: dest, partSuffix: ".mugg-part"), at: 0)
         save(); pump()
         return nil
     }
@@ -130,7 +133,7 @@ final class DownloadManager: ObservableObject {
         guard let i = idx(id) else { return }
         if items[i].state == .running { transfer?.cancel() }
         let it = items[i]
-        if it.state != .done { for f in it.files { try? FileManager.default.removeItem(atPath: (it.destDir as NSString).appendingPathComponent(f.path) + ".part") } }
+        if it.state != .done { for f in it.files { try? FileManager.default.removeItem(atPath: (it.destDir as NSString).appendingPathComponent(f.path) + it.part) } }
         items.remove(at: i); save()
     }
 
@@ -144,9 +147,62 @@ final class DownloadManager: ObservableObject {
 
     private func set(_ id: UUID, _ f: (inout DownloadItem) -> Void) { if let i = idx(id) { f(&items[i]) } }
 
+    /// Dossiers où chercher un modèle déjà présent, par priorité.
+    private func searchRoots() -> [String] {
+        let prefs = Prefs.shared
+        return [prefs.chosenModelsDir] + Locate.centralDirs() + [prefs.ownModelsDir] + prefs.auditDirs
+            + items.filter { $0.state == .done }.map(\.destDir) + Locate.toolCaches()
+    }
+
+    private func fail(_ id: UUID, _ message: String) {
+        set(id) { $0.state = .failed; $0.error = message }; speed = 0; save()
+    }
+
+    /// Avant tout téléchargement : réutiliser ce qui est déjà sur le Mac, puis arrêter le dossier de rangement.
+    private func resolve(_ id: UUID) async -> Bool {
+        guard let it = items.first(where: { $0.id == id }) else { return false }
+        set(id) { $0.state = .verifying }
+        let roots = searchRoots(), cache = hashes, files = it.files
+        let root = Prefs.shared.modelsPath
+        let parts = it.modelID.split(separator: "/").map(String.init)
+        let (plan, dir) = await Task.detached { () -> (Locate.Plan, String) in
+            let plan = Locate.find(files, roots: roots, cache: cache)
+            let dir = plan.completeDir ?? Locate.destination(root: root, name: parts.last ?? it.modelID,
+                                                             author: parts.count > 1 ? parts[0] : "", files: files, cache: cache)
+            cache.save()
+            return (plan, dir)
+        }.value
+        guard items.first(where: { $0.id == id })?.state == .verifying else { return false }
+        if plan.completeDir != nil {
+            set(id) { $0.destDir = dir; $0.resolved = true; $0.state = .done; $0.doneBytes = $0.totalBytes; $0.reusedBytes = $0.totalBytes }
+            save(); return false
+        }
+        var reused: Int64 = 0, missing: Int64 = 0
+        for f in files {
+            let final = (dir as NSString).appendingPathComponent(f.path)
+            if Locate.occupied(final) { reused += f.size }                    // vérifié par « destination »
+            else if let src = plan.sources[f.path], Locate.link(src, to: final) { reused += f.size }
+            else { missing += f.size }
+        }
+        set(id) { $0.destDir = dir; $0.resolved = true; $0.reusedBytes = reused; $0.state = .running }
+        save()
+        let need = Double(missing) / 1_073_741_824
+        if missing > 0, Hardware.diskFree(path: dir) < need * 1.05 + 0.5 {
+            set(id) { $0.resolved = nil }
+            fail(id, L.t("dl.err.disk", need)); return false
+        }
+        return true
+    }
+
     private func process(_ id: UUID) async {
-        guard let it0 = items.first(where: { $0.id == id }) else { return }
+        guard items.contains(where: { $0.id == id }) else { return }
         set(id) { $0.state = .running; $0.error = nil }
+        // Un téléchargement commencé par une version précédente reste dans son dossier.
+        if let it = items.first(where: { $0.id == id }), it.resolved != true,
+           it.partSuffix != nil || !it.files.contains(where: { Locate.occupied((it.destDir as NSString).appendingPathComponent($0.path) + it.part) }) {
+            guard await resolve(id) else { return }
+        }
+        guard let it0 = items.first(where: { $0.id == id }) else { return }
         let token = AppModel.shared.token
         let dir = it0.destDir
         try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
@@ -154,38 +210,48 @@ final class DownloadManager: ObservableObject {
         var done: Int64 = 0
         for f in it0.files {
             let final = (dir as NSString).appendingPathComponent(f.path)
-            if let a = try? FileManager.default.attributesOfItem(atPath: final), (a[.size] as? Int64) == f.size { done += f.size }
-            else if let a = try? FileManager.default.attributesOfItem(atPath: final + ".part") { done += (a[.size] as? Int64) ?? 0 }
+            if Locate.info(final)?.size == f.size { done += f.size }
+            else { done += Locate.info(final + it0.part)?.size ?? 0 }
         }
         set(id) { $0.doneBytes = done }
         for f in it0.files {
             guard items.first(where: { $0.id == id })?.state == .running else { return }
             let final = (dir as NSString).appendingPathComponent(f.path)
-            if let a = try? FileManager.default.attributesOfItem(atPath: final), (a[.size] as? Int64) == f.size { continue }
+            // Un fichier déjà là n'est jamais remplacé : identique, on le garde ; différent, on s'arrête.
+            if Locate.occupied(final) {
+                let cache = hashes
+                let same = await Task.detached { Locate.verifiable(f) ? Locate.matches(final, f, cache) : Locate.info(final)?.size == f.size }.value
+                if same { continue }
+                set(id) { $0.resolved = nil; $0.partSuffix = ".mugg-part" }   // « Reprendre » choisira un autre dossier
+                fail(id, L.t("dl.err.exists", final)); return
+            }
             try? FileManager.default.createDirectory(atPath: (final as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
-            let part = URL(fileURLWithPath: final + ".part")
-            let have = ((try? FileManager.default.attributesOfItem(atPath: part.path))?[.size] as? Int64) ?? 0
+            let part = URL(fileURLWithPath: final + it0.part)
+            let have = Locate.info(part.path)?.size ?? 0
             let url = URL(string: "\(Hub.base)/\(it0.modelID)/resolve/main/\(f.path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? f.path)")!
-            let t = FileTransfer()
-            transfer = t
-            t.onBytes = { [weak self] n in Task { @MainActor in self?.bytes(id, n) } }
-            t.onReset = { [weak self] in Task { @MainActor in self?.set(id) { $0.doneBytes = max(0, $0.doneBytes - have) } } }
-            do { try await t.run(url: url, part: part, token: token, offset: have) }
-            catch {
-                if items.first(where: { $0.id == id })?.state == .paused { speed = 0; return }
-                let msg = (error as? HubError).map { e -> String in
-                    if case .http(let c) = e, c == 401 || c == 403 { return L.t("dl.err.auth") }
-                    return e.localizedDescription } ?? error.localizedDescription
-                set(id) { $0.state = .failed; $0.error = msg }; speed = 0; save(); return
+            if have != f.size || f.size == 0 {
+                let t = FileTransfer()
+                transfer = t
+                t.onBytes = { [weak self] n in Task { @MainActor in self?.bytes(id, n) } }
+                t.onReset = { [weak self] in Task { @MainActor in self?.set(id) { $0.doneBytes = max(0, $0.doneBytes - have) } } }
+                do { try await t.run(url: url, part: part, token: token, offset: have) }
+                catch {
+                    if items.first(where: { $0.id == id })?.state == .paused { speed = 0; return }
+                    let msg = (error as? HubError).map { e -> String in
+                        if case .http(let c) = e, c == 401 || c == 403 { return L.t("dl.err.auth") }
+                        return e.localizedDescription } ?? error.localizedDescription
+                    fail(id, msg); return
+                }
             }
             if Prefs.shared.verifyHash, let sha = f.sha256 {
                 set(id) { $0.state = .verifying }
                 let ok = await Self.sha256(of: part) == sha
-                if !ok { try? FileManager.default.removeItem(at: part); set(id) { $0.state = .failed; $0.error = L.t("dl.err.hash") }; save(); return }
+                if !ok { try? FileManager.default.removeItem(at: part); fail(id, L.t("dl.err.hash")); return }
+                guard items.first(where: { $0.id == id })?.state == .verifying else { return }
                 set(id) { $0.state = .running }
             }
-            try? FileManager.default.removeItem(atPath: final)
-            try? FileManager.default.moveItem(atPath: part.path, toPath: final)
+            do { try FileManager.default.moveItem(atPath: part.path, toPath: final) }   // échoue plutôt que d'écraser
+            catch { fail(id, error.localizedDescription); return }
         }
         speed = 0
         set(id) { $0.state = .done; $0.doneBytes = $0.totalBytes }
