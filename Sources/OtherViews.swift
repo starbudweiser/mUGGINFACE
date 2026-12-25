@@ -108,6 +108,7 @@ struct DownloadsView: View {
                 Text(subtitle(it)).font(.system(size: 12)).foregroundColor(p.text2).lineLimit(2)
                 if it.state != .done { Bar(value: it.progress, height: 8) }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)   // toutes les lignes prennent la largeur du volet
             HStack(spacing: 6) {
                 switch it.state {
                 case .running, .queued, .verifying: Button(L.t("dl.pause")) { dl.pause(it.id) }.buttonStyle(.mat)
@@ -252,7 +253,7 @@ struct HardwareView: View {
             VStack(alignment: .leading, spacing: 2) {
                 SectionTitle(text: L.t("hw.detected"))
                 Field(L.t("hw.chip")) { Text(app.hw.chip).fontWeight(.semibold) }
-                Field(L.t("hw.mem")) { Text(gbText(app.hw.memGB)).fontWeight(.semibold) }
+                Field(L.t("hw.total")) { Text(gbText(app.hw.memGB)).fontWeight(.semibold) }
                 Field(L.t("hw.bandwidth")) { Text(L.t("unit.gbs", Int(app.hw.bandwidthGBs))).fontWeight(.semibold) }
                 Field(L.t("hw.disk")) { Text(gbText(app.hw.diskFreeGB)).fontWeight(.semibold) }
                 Field(L.t("hw.usable")) { Text(gbText(app.usableGB)).fontWeight(.semibold) }

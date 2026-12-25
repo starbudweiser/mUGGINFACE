@@ -56,7 +56,7 @@ struct AuditView: View {
         let c = audit.current
         let delta: Double? = (c != nil && audit.previous != nil) ? c!.index - audit.previous!.index : nil
         return HStack(alignment: .top, spacing: 12) {
-            stat(value: "\(audit.entries.count)", label: L.t("audit.sum.installed"), sub: String(format: "%.1f Go", audit.entries.reduce(0) { $0 + $1.installed.sizeGB }))
+            stat(value: "\(audit.entries.count)", label: L.t("audit.sum.installed"), sub: L.t("unit.gb", String(format: "%.1f", audit.entries.reduce(0) { $0 + $1.installed.sizeGB })))
             VStack(alignment: .leading, spacing: 4) {
                 SectionTitle(text: L.t("audit.sum.index"))
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -128,7 +128,7 @@ struct AuditView: View {
             HStack(spacing: 8) {
                 Text(Self.short(e.installed.id)).fontWeight(.semibold).lineLimit(1).truncationMode(.middle).frame(maxWidth: .infinity, alignment: .leading)
                 Tag(text: L.t("audit.src." + e.installed.source)).frame(width: 140, alignment: .leading)
-                Text(String(format: "%.1f Go", e.installed.sizeGB)).font(.system(size: 12)).foregroundColor(p.text2).frame(width: 64, alignment: .trailing)
+                Text(L.t("unit.gb", String(format: "%.1f", e.installed.sizeGB))).font(.system(size: 12)).foregroundColor(p.text2).frame(width: 64, alignment: .trailing)
                 Text(e.score.map { String(format: "%.1f · %@", $0, L.t("audit.est")) } ?? "").font(.system(size: 12)).foregroundColor(p.text2).frame(width: 104, alignment: .trailing)
                 Group {
                     switch e.verdict {
@@ -144,7 +144,7 @@ struct AuditView: View {
                     Button { Nav.shared.open(model: b.model.id) } label: { Text(Self.short(b.model.id)).fontWeight(.semibold).foregroundColor(p.brand) }.buttonStyle(.plain)
                     if let g = e.gain { Tag(text: String(format: "+%.0f %%", g * 100), kind: .ok) }
                     Tag(text: L.t(b.fit.level.tagKey), kind: b.fit.level == .smooth ? .ok : .plain)
-                    if let r = b.fit.ramGB { Text(String(format: "%.0f Go", r)).font(.system(size: 12)).foregroundColor(p.text2) }
+                    if let r = b.fit.ramGB { Text(L.t("unit.gb", String(format: "%.0f", r))).font(.system(size: 12)).foregroundColor(p.text2) }
                     Spacer()
                 }
             }

@@ -184,7 +184,8 @@ final class AppModel: ObservableObject {
     }
 
     /// Modèles des domaines choisis, filtrés selon les réglages et triés.
-    func rows(domains: Set<Domain>, search: String = "", filtered: Bool = true) -> [Row] {
+    /// `anyFit` : sans le filtre de mémoire (poids maximal, « Trop lourd »), pour la veille quand « Seulement si compatible » est décoché.
+    func rows(domains: Set<Domain>, search: String = "", filtered: Bool = true, anyFit: Bool = false) -> [Row] {
         var out: [Row] = []
         let q = search.trimmingCharacters(in: .whitespaces).lowercased()
         for m in models.values {
@@ -193,10 +194,10 @@ final class AppModel: ObservableObject {
             if filtered {
                 if prefs.openLicenseOnly, !m.isOpenLicense { continue }
                 if !prefs.formats.contains(m.format) { continue }
-                if prefs.maxWeightGB > 0, let w = m.weightsGB, w > prefs.maxWeightGB { continue }
+                if !anyFit, prefs.maxWeightGB > 0, let w = m.weightsGB, w > prefs.maxWeightGB { continue }
             }
             let r = row(m, domain: d)
-            if filtered, r.fit.level == .heavy { continue }
+            if filtered, !anyFit, r.fit.level == .heavy { continue }
             out.append(r)
         }
         switch prefs.sort {
@@ -249,7 +250,8 @@ final class AppModel: ObservableObject {
         guard !scanning else { return }
         scanning = true; scanError = nil
         defer { scanning = false }
-        let doms = only ?? (prefs.domains.isEmpty ? Set(Domain.allCases) : prefs.domains)
+        // « Seulement mes domaines » décoché : la veille couvre tous les domaines.
+        let doms = only ?? (prefs.domains.isEmpty || !prefs.onlyMyDomains ? Set(Domain.allCases) : prefs.domains)
         let firstEver = lastScan == nil
         let before = Set(models.keys)
         var errors = 0
@@ -273,7 +275,7 @@ final class AppModel: ObservableObject {
         var newEvents: [WatchEvent] = []
         let now = Date()
         for d in Domain.allCases where doms.contains(d) {
-            let top = rows(domains: [d], filtered: true).prefix(10).map { $0.model.id }
+            let top = rows(domains: [d], filtered: true, anyFit: !prefs.onlyCompatible).prefix(10).map { $0.model.id }
             let prev = snapshot[d.rawValue] ?? []
             if !firstEver && !prev.isEmpty {
                 for (i, id) in top.enumerated() {

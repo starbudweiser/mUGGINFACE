@@ -77,7 +77,7 @@ struct Tag: View {
             case .danger: return (p.danger.opacity(0.2), p.danger)
             }
         }()
-        Text(text).font(.system(size: 10.5, weight: .semibold)).foregroundColor(fg)
+        Text(text).font(.system(size: 10.5, weight: .semibold)).foregroundColor(fg).lineLimit(1).fixedSize()   // jamais coupé en deux lignes
             .padding(.horizontal, 8).padding(.vertical, 2).background(bg).clipShape(Capsule())
     }
 }
