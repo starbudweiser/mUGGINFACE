@@ -1,6 +1,6 @@
 # mUGGINFACE — documentation des fonctionnalités
 
-Version décrite : 1.0.12 + volet Audit (en cours de validation). Application macOS native (Swift / SwiftUI), macOS 15 ou plus récent, Apple Silicon. Fait partie du DESKTOP MAC TOOLKIT. Langues : français, anglais, espagnol, italien (langue du système, anglais par défaut).
+Version décrite : 1.0.14. Application macOS native (Swift / SwiftUI), macOS 15 ou plus récent, Apple Silicon. Fait partie du DESKTOP MAC TOOLKIT. Langues : français, anglais, espagnol, italien (langue du système, anglais par défaut).
 
 ## 1. Principe
 
@@ -34,7 +34,7 @@ Barre latérale : Recommandations, Favoris, Veille, Audit, Téléchargements, Ag
 
 - Un scan par jour à l'heure choisie (9 h par défaut, minuterie vérifiée toutes les 10 minutes ; rattrapage si le Mac dormait) et un scan manuel.
 - Pour chaque domaine, l'application garde le top 10 du jour et le compare au précédent : **Nouveau** (modèle jamais vu), **Entre** (entre dans le top 10), **Monte** (gagne au moins 2 rangs), **Retiré** (sort du top 10).
-- Notification macOS (si activée) ; compteur de non-lus dans la barre latérale ; « Tout marquer comme lu ». Options : seulement mes domaines, seulement si compatible avec mon Mac.
+- Notification macOS (si activée) ; compteur de non-lus dans la barre latérale ; « Tout marquer comme lu ». Options : seulement mes domaines (décochée, la veille couvre les huit domaines), seulement si compatible avec mon Mac (décochée, les modèles trop lourds entrent aussi dans le top 10).
 - Le catalogue (près de 1 000 modèles en cache) et l'historique sont enregistrés localement dans `~/Library/Application Support/fr.stephan.mugginface/catalog.json`.
 
 ## 7. Audit de mes modèles (nouveau)
@@ -57,15 +57,15 @@ Pour que l'audit ne reste pas des chiffres, un agent IA (celui choisi dans Régl
 - **Plan de mise à jour** : tu coches les modèles à mettre à niveau, l'agent rédige un plan numéroté (téléchargement à côté de l'ancien modèle, test court, changements dans les fichiers d'instructions, note de retour) que tu **relis et modifies** dans l'application. Rien ne part sans ton accord.
 - **Fichiers d'instructions du workflow** : tu ajoutes dans le volet les fichiers ou dossiers que le plan peut mettre à jour (par exemple un CLAUDE.md ou des skills). Seuls ceux-là, plus le journal `WORKFLOW-EVOLUTION.md` du dossier des modèles, peuvent être modifiés.
 - **Exécution réversible** : avant d'envoyer le plan, l'application **sauvegarde elle-même** les fichiers d'instructions et le journal dans un dossier daté (`plans/<date>/backup`). L'agent reçoit des règles strictes : ne faire que le plan, ne jamais supprimer ni écraser un modèle existant (les nouveaux sont installés à côté), tester avant de changer une référence, noter chaque téléchargement dans `journal.json`, ajouter une entrée datée à `WORKFLOW-EVOLUTION.md` (ce qui change, ancien → nouveau, retour). Claude Code n'a le droit d'écrire que dans ces fichiers (règles d'autorisation `Edit` ciblées), avec un délai maximal de 45 minutes. L'exécution demande Claude Code ou une commande personnalisée : l'API seule ne peut pas agir sur ce Mac.
-- **Annuler cette mise à jour** : après confirmation, l'application restaure les fichiers d'instructions depuis la sauvegarde (la version modifiée est gardée à côté, dans `replaced/`), retire les fichiers créés par le plan et met à la **corbeille** les dossiers de modèles notés dans le journal, uniquement s'ils sont dans le dossier des modèles, le cache Hugging Face ou un dossier analysé. Les anciens modèles n'ont jamais été touchés. L'historique des mises à jour (date, statut Préparé / Exécuté / Échec / Annulé, résultat) est visible dans le volet, avec « Afficher le dossier ».
+- **Annuler cette mise à jour** : après confirmation, l'application restaure les fichiers d'instructions depuis la sauvegarde (la version modifiée est gardée à côté, dans `replaced/`), retire les fichiers créés par le plan et met à la **corbeille** les dossiers de modèles notés dans le journal, uniquement s'ils sont dans le dossier propre à l'appli (ceux d'un dossier partagé ou d'un cache sont conservés). Les anciens modèles n'ont jamais été touchés. L'historique des mises à jour (date, statut Préparé / Exécuté / Échec / Annulé, résultat) est visible dans le volet, avec « Afficher le dossier ».
 - Limite : le retour arrière ne défait que ce qui est sauvegardé ou noté dans le journal ; ce que l'agent ferait en dehors des règles (installer un outil, par exemple) n'est pas annulé automatiquement.
 
 ## 8. Téléchargements
 
 - Téléchargement intégré depuis le Hub : file d'attente (un à la fois), pause, reprise après coupure (Range, fichier `.mugg-part`), progression, débit, temps restant, « Afficher » dans le Finder.
 - **Modèles déjà présents** : avant de télécharger, l'application cherche chaque fichier dans le dossier choisi, un dossier central (`~/Modèles IA`, « AI Models »…), son propre dossier, les dossiers ajoutés dans l'audit, le cache Hugging Face, ComfyUI et LM Studio. Elle compare la taille puis l'empreinte, pas le nom. Si le modèle est complet quelque part, rien n'est téléchargé ; sinon les gros fichiers trouvés sont liés et seul le reste est téléchargé.
-- **Dossier de rangement** (Réglages) : le dossier choisi, à défaut le dossier partagé détecté, à défaut celui de l'application. Aucun fichier existant n'est écrasé, et le retour arrière d'une mise à jour ne met à la corbeille que ce qui se trouve dans le dossier de l'application.
-- **Avant** : espace disque suffisant, compatibilité avec le Mac, jeton Hugging Face pour les modèles à accès restreint (jamais transmis à un autre domaine lors des redirections). **Après** : vérification SHA-256 de chaque fichier, puis proposition de tester via l'agent.
+- **Dossier de rangement** (Réglages) : le dossier choisi, à défaut le dossier partagé détecté, à défaut celui de l'application. L'appli ne bloque pas un modèle trop lourd : l'adéquation est indiquée sur la variante. Aucun fichier existant n'est écrasé, et le retour arrière d'une mise à jour ne met à la corbeille que ce qui se trouve dans le dossier de l'application.
+- **Avant** : espace disque suffisant, jeton Hugging Face pour les modèles à accès restreint (jamais transmis à un autre domaine lors des redirections). **Après** : vérification SHA-256 de chaque fichier, puis proposition de tester via l'agent.
 - Destination : `<dossier des modèles>/<nom du modèle>` (par défaut `~/Modèles`, réglable).
 
 ## 9. Agent IA

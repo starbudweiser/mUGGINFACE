@@ -3,7 +3,7 @@
   "lettre": 0,
   "accent": "#d9622b",
   "version": "1.0.14",
-  "date": ["2 décembre 2026", "December 2, 2026"],
+  "date": ["25 décembre 2026", "December 25, 2026"],
   "collection": "DESKTOP MAC TOOLKIT",
   "auteurs": "Starbudweiser & Claude Code (Anthropic)",
   "licence": "MIT",
@@ -11,5 +11,5 @@
   "icone": "../../assets/icon-1024.png",
   "img": "../img",
   "sortie": "..",
-  "documents": ["developpement", "maquettage"]
+  "documents": ["developpement", "maquettage", "presentation", "guide"]
 }
