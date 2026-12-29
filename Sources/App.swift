@@ -8,6 +8,7 @@ import Combine
 enum Main {
     static let delegate = AppDelegate()
     static func main() {
+        CLI.runIfAsked()
         let app = NSApplication.shared
         app.delegate = delegate
         app.run()

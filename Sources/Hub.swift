@@ -87,6 +87,20 @@ enum Hub {
         return out
     }
 
+    /// Recherche libre par nom, avec ou sans étiquette de pipeline, les plus téléchargés d'abord.
+    static func search(_ query: String?, pipeline: String?, token: String? = nil, limit: Int) async throws -> [Model] {
+        var c = URLComponents(string: "\(base)/api/models")!
+        var items = [URLQueryItem(name: "sort", value: "downloads"), URLQueryItem(name: "limit", value: String(limit))]
+        if let query { items.append(URLQueryItem(name: "search", value: query)) }
+        if let pipeline { items.append(URLQueryItem(name: "pipeline_tag", value: pipeline)) }
+        for e in ["downloads", "likes", "lastModified", "createdAt", "tags", "gated", "safetensors", "trendingScore", "gguf"] {
+            items.append(URLQueryItem(name: "expand[]", value: e))
+        }
+        c.queryItems = items
+        let data = try await get(c.url!, token: token)
+        return try JSONDecoder().decode([APIModel].self, from: data).map { make($0, domain: .audio) }
+    }
+
     /// Résultat d'un benchmark public publié dans la fiche du modèle (classements Hub).
     struct Eval: Codable, Hashable { var dataset: String; var task: String; var value: Double }
 

@@ -188,7 +188,7 @@ final class AuditStore: ObservableObject {
     /// Sous-tâches voisines qui partagent une étiquette de pipeline mais ne se remplacent pas (diarisation, détection de voix…).
     private static let niche = ["diariz", "segmentation", "vad", "pii", "punctuation"]
     private static let noise = ["uncensored", "abliterated", "heretic", "jailbreak", "nsfw", "unfiltered"]
-    private static let tasks = ["text-generation", "text-to-image", "text-to-video", "image-to-video", "text-to-speech", "automatic-speech-recognition", "text-to-audio",
+    private static let tasks = ["text-generation", "text-to-image", "text-to-video", "image-to-video", "text-to-speech", "automatic-speech-recognition", "text-to-audio", "audio-to-audio",
                                 "image-text-to-text", "feature-extraction", "sentence-similarity", "translation"]
     static func task(of m: Model) -> String? { tasks.first { m.tags.contains($0) } }
     private static func sameTaskFamily(_ a: String?, _ b: String?) -> Bool {

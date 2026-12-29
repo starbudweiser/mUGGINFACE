@@ -20,7 +20,7 @@ enum Domain: String, CaseIterable, Codable, Identifiable {
         case .code: return [("text-generation", "coder"), ("text-generation", "code")]
         case .image: return [("text-to-image", nil)]
         case .video: return [("text-to-video", nil), ("image-to-video", nil)]
-        case .audio: return [("text-to-speech", nil), ("automatic-speech-recognition", nil), ("text-to-audio", nil)]
+        case .audio: return [("text-to-speech", nil), ("automatic-speech-recognition", nil), ("text-to-audio", nil), ("audio-to-audio", nil)]
         case .vision: return [("image-text-to-text", nil)]
         case .embeddings: return [("feature-extraction", nil), ("sentence-similarity", nil)]
         case .translation: return [("translation", nil)]
