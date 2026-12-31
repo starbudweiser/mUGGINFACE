@@ -11,6 +11,9 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 swiftc -O -swift-version 5 -parse-as-library -target arm64-apple-macos15 -o "$APP/Contents/MacOS/mUGGINFACE" Sources/*.swift
 cp assets/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+# Le catalogue garde le fond coloré quand macOS affiche les icônes en sombre (l'icns seul passe au noir).
+[ -f assets/compile/Assets.car ] || ./assets/make_car.sh
+cp assets/compile/Assets.car "$APP/Contents/Resources/"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 # Descriptions des autorisations dans les 4 langues
 for l in fr en es it; do mkdir -p "$APP/Contents/Resources/$l.lproj"; cp "Resources/$l.lproj/InfoPlist.strings" "$APP/Contents/Resources/$l.lproj/InfoPlist.strings"; done

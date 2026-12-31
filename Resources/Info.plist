@@ -10,6 +10,8 @@
 	<string>mUGGINFACE</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
+	<key>CFBundleIconName</key>
+	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
 	<string>fr.stephan.mugginface</string>
 	<key>CFBundleLocalizations</key>
