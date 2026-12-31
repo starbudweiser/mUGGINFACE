@@ -151,9 +151,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func statusClicked() {
-        guard let b = item?.button else { return }
-        let m = buildStatusMenu()
-        m.popUp(positioning: nil, at: NSPoint(x: 0, y: b.isFlipped ? b.bounds.maxY + 4 : -4), in: b)
+        item?.socleShow(buildStatusMenu())
     }
 
     private func buildStatusMenu() -> NSMenu {
